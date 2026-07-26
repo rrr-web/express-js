@@ -1,4 +1,5 @@
 import { type Request, type Response } from "express";
+import type { ApiResponse } from "../types/apiResponse.ts";
 
 interface User {
   id: string;
@@ -8,7 +9,7 @@ interface User {
 
 const data: User[] = [
   {
-    id: "1A",
+    id: "1a",
     name: "Panjul",
     role: "Creator",
   },
@@ -24,20 +25,26 @@ const data: User[] = [
   },
 ];
 
-export const usersGet = (req: Request, res: Response) => {
-  res.status(200).json({
-    message: "Data berhasil diambil",
+export const usersGet = (req: Request, res: Response): void => {
+  const successResponse: ApiResponse<User[]> = {
+    success: true,
+    message: "berhasil mengambil data user",
     data: data,
-  });
+  };
+
+  res.status(200).json(successResponse);
 };
 
-export const usersPost = (req: Request, res: Response) => {
+export const usersPost = (req: Request,  res: Response): void => {
   const { name, role } = req.body;
 
   if (!name || !role) {
-    res.status(400).json({
-      error: "Nama Wajib di isi",
-    });
+    const errorResponse: ApiResponse<null> = {
+      success: false,
+      message: "gagal menambahkan data user",
+      error: "nama dan role wajib di isi",
+    };
+    res.status(400).json(errorResponse);
     return;
   }
 
@@ -47,9 +54,38 @@ export const usersPost = (req: Request, res: Response) => {
     role,
   };
 
-  res.status(201).json({
-    message: "Data berhasil dibuat",
+  const successResponse: ApiResponse<User> = {
+    success: true,
+    message: "berhasil menambahkan data user",
     data: newUser,
-  });
+  };
+
+  res.status(201).json(successResponse);
 };
 
+export const getUserById = (req: Request, res: Response): void => {
+  const {id} = req.params
+
+  const indexUser = data.findIndex((user) => user.id === id)
+
+  if(indexUser === -1){
+    const errorResponse: ApiResponse<null> = {
+      success: false,
+      message: 'gagal mengambil data user',
+      error: 'id user tidak ditemukan'
+    }
+    res.status(400).json(errorResponse)
+    return
+  }
+  
+
+  const userData = data[indexUser]
+
+  const successResponse: ApiResponse<User> = {
+    success: true,
+    message: 'berhasil mengambil data user',
+    data: userData
+  }
+
+  res.status(200).json(successResponse)
+}

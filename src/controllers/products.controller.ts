@@ -7,6 +7,10 @@ interface Product {
   price: number;
 }
 
+interface Params {
+  id: string;
+}
+
 const dataProduct: Product[] = [
   {
     id: "P1",
@@ -39,13 +43,13 @@ export const postProduct = (req: Request, res: Response) => {
   const { name, price } = req.body;
 
   if (!name || !price) {
-    const errorResponse:ApiResponse<null> = {
+    const errorResponse: ApiResponse<null> = {
       success: false,
-      message: 'Gagal menambahkan data produk',
-      error:"Harap masukan data nama barang dan harga"
-    }
+      message: "Gagal menambahkan data produk",
+      error: "Harap masukan data nama barang dan harga",
+    };
 
-    res.status(400).json(errorResponse)
+    res.status(400).json(errorResponse);
     return;
   }
 
@@ -54,36 +58,126 @@ export const postProduct = (req: Request, res: Response) => {
     name,
     price: Number(price),
   };
-  
 
   const response: ApiResponse<Product[]> = {
     success: true,
     message: "succes create new product",
-    data: [...dataProduct, newProduct]
+    data: [...dataProduct, newProduct],
   };
 
   res.status(201).json(response);
 };
 
 export const getProductById = (req: Request, res: Response) => {
-  const {id} = req.params
-  const productById = dataProduct.find((e) => e.id === id)
+  const { id } = req.params;
+  const productById = dataProduct.find((e) => e.id === id);
 
-  if(!productById){
-    const errorResponse:ApiResponse<null> = {
+  if (!productById) {
+    const errorResponse: ApiResponse<null> = {
       success: false,
-      message: 'Gagal mengambil data produk',
-      error: "Data produk tidak ditemukan"
-    }
+      message: "Gagal mengambil data produk",
+      error: "Data produk tidak ditemukan",
+    };
 
-    res.status(404).json(errorResponse)
+    res.status(404).json(errorResponse);
     return;
   }
 
   const response: ApiResponse<Product> = {
     success: true,
     message: "success get data by id",
-    data: productById
+    data: productById,
+  };
+
+  res.status(200).json(response);
+};
+
+export const putProductById = (req: Request<Params>, res: Response): void => {
+  const { name, price } = req.body;
+  const { id } = req.params;
+
+  const indexProduct = dataProduct.findIndex((e) => e.id === id);
+
+  if (indexProduct === -1) {
+    const errorResponse: ApiResponse<null> = {
+      success: false,
+      message: "gagal mengubah data product",
+      error: "product tidak ditemukan",
+    };
+    res.status(400).json(errorResponse);
+    return;
+  }
+
+  const replaceData: Product = {
+    id,
+    name,
+    price,
+  };
+
+  dataProduct[indexProduct] = replaceData;
+
+  const response: ApiResponse<Product> = {
+    success: true,
+    message: "berhasil mengubah data product",
+    data: replaceData,
+  };
+
+  res.status(200).json(response);
+};
+
+export const patchProductById = (req: Request, res: Response): void => {
+  const { id } = req.params;
+  const { name, price } = req.body;
+
+  const indexProduct = dataProduct.findIndex((e) => e.id === id);
+
+  if (indexProduct === -1) {
+    const errorResponse: ApiResponse<null> = {
+      success: false,
+      message: "Gagal mengubah data product",
+      error: "data produk tidak ditemukan",
+    };
+
+    res.status(400).json(errorResponse);
+  }
+
+  const oldProduct = dataProduct[indexProduct];
+
+  const updateProduct: Product = {
+    ...oldProduct,
+    name: name !== undefined ? name : oldProduct.name,
+    price: price !== undefined ? price : oldProduct.price,
+  };
+
+  const response: ApiResponse<Product> ={
+    success: true,
+    message: "berhasil mengubah data",
+    data: updateProduct
+  }
+
+  res.status(201).json(response)
+};
+
+export const deleteById = (req: Request, res: Response): void => {
+  const {id} = req.params
+
+  const indexProduct = dataProduct.findIndex((e) => e.id === id)
+
+  if(indexProduct === -1) {
+    const errorResponse: ApiResponse<null> = {
+      success: false,
+      message: 'gagal menghapus data',
+      error: 'id product tidak ditemukan'
+    }
+
+    res.status(400).json(errorResponse)
+  }
+
+  dataProduct.splice(indexProduct, 1)
+
+  const response: ApiResponse<Product> = {
+    success: true,
+    message: 'data berhasil dihapus'
   }
 
   res.status(200).json(response)
