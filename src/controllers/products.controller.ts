@@ -6,6 +6,10 @@ interface Product {
   name: string;
   price: number;
 }
+interface UpdateProduct {
+  name?: string;
+  price?: number;
+}
 
 interface Params {
   id: string;
@@ -143,11 +147,12 @@ export const patchProductById = (req: Request, res: Response): void => {
 
   const oldProduct = dataProduct[indexProduct];
 
+  const body: UpdateProduct = req.body
+
   const updateProduct: Product = {
     ...oldProduct,
-    name: name !== undefined ? name : oldProduct.name,
-    price: price !== undefined ? price : oldProduct.price,
-  };
+    ...body
+  }
 
   const response: ApiResponse<Product> ={
     success: true,
