@@ -6,14 +6,8 @@ interface Product {
   name: string;
   price: number;
 }
-interface UpdateProduct {
-  name?: string;
-  price?: number;
-}
 
-interface Params {
-  id: string;
-}
+export type updateProduct = Omit<Product, "id">;
 
 const dataProduct: Product[] = [
   {
@@ -74,6 +68,7 @@ export const postProduct = (req: Request, res: Response) => {
 
 export const getProductById = (req: Request, res: Response) => {
   const { id } = req.params;
+
   const productById = dataProduct.find((e) => e.id === id);
 
   if (!productById) {
@@ -82,7 +77,6 @@ export const getProductById = (req: Request, res: Response) => {
       message: "Gagal mengambil data produk",
       error: "Data produk tidak ditemukan",
     };
-
     res.status(404).json(errorResponse);
     return;
   }
@@ -96,9 +90,9 @@ export const getProductById = (req: Request, res: Response) => {
   res.status(200).json(response);
 };
 
-export const putProductById = (req: Request<Params>, res: Response): void => {
-  const { name, price } = req.body;
+export const putProductById = (req: Request, res: Response): void => {
   const { id } = req.params;
+  const { name, price } = req.body;
 
   const indexProduct = dataProduct.findIndex((e) => e.id === id);
 
@@ -112,18 +106,29 @@ export const putProductById = (req: Request<Params>, res: Response): void => {
     return;
   }
 
-  const replaceData: Product = {
-    id,
+  if (!name || !price) {
+    const errorResponse: ApiResponse<null> = {
+      success: false,
+      message: "Gagal menambahkan data produk",
+      error: "Harap masukan data nama barang dan harga",
+    };
+
+    res.status(400).json(errorResponse);
+    return;
+  }
+
+  const newProduct: Product = {
+    id: String(id),
     name,
     price,
   };
 
-  dataProduct[indexProduct] = replaceData;
+  dataProduct[indexProduct] = newProduct;
 
   const response: ApiResponse<Product> = {
     success: true,
     message: "berhasil mengubah data product",
-    data: replaceData,
+    data: newProduct,
   };
 
   res.status(200).json(response);
@@ -146,44 +151,46 @@ export const patchProductById = (req: Request, res: Response): void => {
   }
 
   const oldProduct = dataProduct[indexProduct];
-
-  const body: UpdateProduct = req.body
+  const newProduct: updateProduct = {
+    name,
+    price,
+  } 
 
   const updateProduct: Product = {
     ...oldProduct,
-    ...body
-  }
-
-  const response: ApiResponse<Product> ={
-    success: true,
-    message: "berhasil mengubah data",
-    data: updateProduct
-  }
-
-  res.status(201).json(response)
-};
-
-export const deleteById = (req: Request, res: Response): void => {
-  const {id} = req.params
-
-  const indexProduct = dataProduct.findIndex((e) => e.id === id)
-
-  if(indexProduct === -1) {
-    const errorResponse: ApiResponse<null> = {
-      success: false,
-      message: 'gagal menghapus data',
-      error: 'id product tidak ditemukan'
-    }
-
-    res.status(400).json(errorResponse)
-  }
-
-  dataProduct.splice(indexProduct, 1)
+    ...newProduct,
+  };
 
   const response: ApiResponse<Product> = {
     success: true,
-    message: 'data berhasil dihapus'
+    message: "berhasil mengubah data",
+    data: updateProduct,
+  };
+
+  res.status(201).json(response);
+};
+
+export const deleteById = (req: Request, res: Response): void => {
+  const { id } = req.params;
+
+  const indexProduct = dataProduct.findIndex((e) => e.id === id);
+
+  if (indexProduct === -1) {
+    const errorResponse: ApiResponse<null> = {
+      success: false,
+      message: "gagal menghapus data",
+      error: "id product tidak ditemukan",
+    };
+
+    res.status(400).json(errorResponse);
   }
 
-  res.status(200).json(response)
-}
+  dataProduct.splice(indexProduct, 1);
+
+  const response: ApiResponse<Product> = {
+    success: true,
+    message: "data berhasil dihapus",
+  };
+
+  res.status(200).json(response);
+};

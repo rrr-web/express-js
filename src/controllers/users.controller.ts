@@ -1,33 +1,22 @@
 import { type Request, type Response } from "express";
 import type { ApiResponse } from "../types/apiResponse.ts";
+import { AppError } from "../utils/appError.ts";
 
 interface User {
   id: string;
-  name: string;
+  userName: string;
+  email: string;
   role: string;
 }
 
-interface UpdateUser {
-  name?: string;
-  role?: string;
-}
+export type UpdateUserDto = Partial<Omit<User, "id">>;
 
 const data: User[] = [
-  {
-    id: "1A",
-    name: "Panjul",
-    role: "Creator",
-  },
-  {
-    id: "2B",
-    name: "Ragil",
-    role: "Admin",
-  },
-  {
-    id: "3C",
-    name: "Budi",
-    role: "User",
-  },
+  { id: "U1", userName: "budi123", email: "budi@gmail.com", role: "member" },
+  { id: "U2", userName: "panjul", email: "panjul@gmail.com", role: "admin" },
+  { id: "U3", userName: "gerij", email: "gerij@gmail.com", role: "admin" },
+  { id: "U4", userName: "kokoas", email: "kokoas@gmail.com", role: "member" },
+  { id: "U5", userName: "ooiaisj", email: "ooiaisj@gmail.com", role: "member" },
 ];
 
 export const usersGet = (req: Request, res: Response): void => {
@@ -41,21 +30,16 @@ export const usersGet = (req: Request, res: Response): void => {
 };
 
 export const usersPost = (req: Request, res: Response): void => {
-  const { name, role } = req.body;
+  const { userName, email, role } = req.body;
 
-  if (!name || !role) {
-    const errorResponse: ApiResponse<null> = {
-      success: false,
-      message: "gagal menambahkan data user",
-      error: "nama dan role wajib di isi",
-    };
-    res.status(400).json(errorResponse);
-    return;
+  if (!userName || !role || !email) {
+    throw new AppError(`username, email dan role wajib diisi`, 400);
   }
 
   const newUser: User = {
     id: `${Date.now()}`,
-    name,
+    userName,
+    email,
     role,
   };
 
@@ -74,13 +58,7 @@ export const getUserById = (req: Request, res: Response): void => {
   const indexUser = data.findIndex((user) => user.id === id);
 
   if (indexUser === -1) {
-    const errorResponse: ApiResponse<null> = {
-      success: false,
-      message: "gagal mengambil data user",
-      error: "id user tidak ditemukan",
-    };
-    res.status(400).json(errorResponse);
-    return;
+    throw new AppError(`user id ${id} tidak di temukan`, 404);
   }
 
   const userData = data[indexUser];
@@ -94,44 +72,32 @@ export const getUserById = (req: Request, res: Response): void => {
   res.status(200).json(successResponse);
 };
 
-export const putUserById = (req: Request, res: Response): void => {
+export const replaceUser = (req: Request, res: Response): void => {
   const { id } = req.params;
-  const { name, role } = req.body;
+  const { userName, role, email } = req.body;
+
+  if (!userName || !role || !email) {
+    throw new AppError(`username, role dan email wajib diisi!`, 400);
+  }
 
   const indexUser = data.findIndex((user) => user.id === id);
-
   if (indexUser === -1) {
-    const errorResponse: ApiResponse<null> = {
-      success: false,
-      message: "gagal mengubah data user",
-      error: "user tidak ditemukan",
-    };
-    res.status(400).json(errorResponse);
-    return;
-  }
-  if (!name || !role) {
-    const errorResponse: ApiResponse<null> = {
-      success: false,
-      message: "gagal mengubah data user",
-      error: "nama dan role wajib di isi!",
-    };
-    res.status(400).json(errorResponse);
-    return;
+    throw new AppError(`user dengan id ${id} tidak ditemukan`, 404);
   }
 
-  const oldUser = data[indexUser];
-
-  const body: UpdateUser = req.body;
-
-  const updateUser: User = {
-    ...oldUser,
-    ...body,
+  const newUser: User = {
+    id: String(id),
+    email,
+    role,
+    userName,
   };
+
+  data[indexUser] = newUser;
 
   const successResponse: ApiResponse<User> = {
     success: true,
     message: "berhasil mengubah data user",
-    data: updateUser,
+    data: newUser,
   };
 
   res.status(200).json(successResponse);
@@ -139,33 +105,45 @@ export const putUserById = (req: Request, res: Response): void => {
 
 export const patchUserById = (req: Request, res: Response): void => {
   const { id } = req.params;
-  const { name, role } = req.body;
+  const payload: UpdateUserDto = req.body;
 
-  const indexUser = data.findIndex((user) => user.id === id)
+  const indexUser = data.findIndex((user) => user.id === id);
 
   if (indexUser === -1) {
-    const errorResponse: ApiResponse<null> = {
-      success: false,
-      message: "gagal mengubah data user",
-      error: "user tidak ditemukan",
-    };
-    res.status(400).json(errorResponse);
-    return;
+    throw new AppError(`user id ${id} tidak di temukan`, 404);
   }
 
-  const oldUser = data[indexUser]
-  const body: UpdateUser = req.body
+  const oldUser = data[indexUser];
 
   const updateUser: User = {
     ...oldUser,
-    ...body
-  }
+    ...payload,
+  };
+
+  data[indexUser] = updateUser;
 
   const successResponse: ApiResponse<User> = {
     success: true,
-    message: 'data user berhasil di ubah',
-    data: updateUser
+    message: "data user berhasil di ubah",
+    data: updateUser,
+  };
+
+  res.status(200).json(successResponse);
+};
+
+export const deleteUser = (req: Request, res: Response): void => {
+  const { id } = req.params;
+
+  const userData = data.findIndex((data) => data.id === id);
+
+  if (userData === -1) {
+    throw new AppError(`user id ${id} tidak di temukan`, 404);
   }
 
-  res.status(200).json(successResponse)
+  data.splice(userData, 1);
+  const successResponse: ApiResponse<null> = {
+    success: true,
+    message: "berhasil menghapus data user",
+  };
+  res.status(200).json(successResponse);
 };
